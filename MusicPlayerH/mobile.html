@@ -1,0 +1,27 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>H Suite · همراه</title>
+<style>*{box-sizing:border-box}body{font:16px/1.8 Tahoma,sans-serif;color:#f6fbff;background:radial-gradient(circle at 15% 5%,#165966,transparent 55%),linear-gradient(130deg,#10172e,#32295a);min-height:100vh;margin:auto;padding:20px;max-width:640px}section{border:1px solid #ffffff36;border-radius:26px;padding:20px;margin:17px 0;background:#ffffff10;backdrop-filter:blur(16px)}h1,h2{font-size:20px;margin:0 0 12px}button,input,select{font:inherit;border:0;border-radius:16px;background:#d9fffa;color:#123445;padding:10px;margin:4px;max-width:95%}button{background:#75e3d3;font-weight:bold}audio,canvas{width:100%}output{display:block;color:#a6fff4;font:24px/2 monospace}small{color:#c3d4ed}</style>
+<h1 dir="ltr">H Suite <small> / Companion</small></h1>
+<section><h2>پخش از رایانه</h2><input id="code" dir="ltr" placeholder="Pair code" autocomplete="off"><button id="pair">اتصال</button><small id="msg"></small><canvas id="wave" width="520" height="100"></canvas><audio controls id="song"></audio></section>
+<section><h2>زمان تمرکز</h2><output id="clock">25:00</output><button id="start">شروع / مکث</button><button id="reset">از ابتدا</button></section>
+<section><h2>زمان تقریبی دانلود</h2><label>حجم (MB)<input id="size" type="number" min="0" value="500"></label><label>سرعت (Mbps)<input id="speed" type="number" min="0" value="20"></label><output id="eta"></output></section>
+<script>
+const $=id=>document.getElementById(id);
+let ctx;
+$('pair').onclick=async()=>{
+ try {
+ if(!ctx){ctx=new AudioContext();const source=ctx.createMediaElementSource($('song')),an=ctx.createAnalyser();an.fftSize=128;source.connect(an);an.connect(ctx.destination);
+ const v=new Uint8Array(an.frequencyBinCount),c=$('wave').getContext('2d');c.fillStyle='#82efde';
+ setInterval(()=>{if(document.hidden||$('song').paused)return;an.getByteFrequencyData(v);c.clearRect(0,0,520,100);v.forEach((n,i)=>c.fillRect(8*i,100,5,-n*.38))},50)}
+ await ctx.resume();
+ let r=await fetch('/pair',{method:'POST',headers:{'X-Pair':$('code').value.trim().toUpperCase()}});
+ if(!r.ok){$('msg').textContent='کد نادرست یا مصرف‌شده';return}
+ $('code').value='';$('song').src='/audio';$('msg').textContent='متصل شد';await $('song').play()
+ }catch{$('msg').textContent='اتصال یا پخش را بررسی کنید.'}
+};
+let left=1500,end=0;
+$('start').onclick=()=>{end=end?0:Date.now()+left*1000};
+$('reset').onclick=()=>{left=1500;end=0};
+setInterval(()=>{if(end)left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left)end=0;$('clock').textContent=[Math.floor(left/60),left%60].map(n=>String(n).padStart(2,'0')).join(':')},250);
+function calc(){let m=+$('size').value,v=+$('speed').value;$('eta').textContent=v>0&&m>=0?Math.ceil(m*8/v)+' ثانیه':'—'}
+$('size').oninput=$('speed').oninput=calc;calc();
+</script></html>

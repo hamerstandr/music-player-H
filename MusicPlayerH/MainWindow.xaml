@@ -334,7 +334,9 @@
                     </StackPanel>
 
                     <!-- Empty space for balance -->
-                    <StackPanel Grid.Column="2"/>
+                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Content="Equalizer  ·  Mobile" Style="{StaticResource ModernButton}" Click="OpenStudio"/>
+                    </StackPanel>
                 </Grid>
             </Grid>
         </Border>
