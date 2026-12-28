@@ -29,3 +29,7 @@ dotnet run --project .\MusicPlayerH\MusicPlayerH.csproj
 - [منطق فهرست و پخش](MusicPlayerH/src/MainViewModel.cs)
 
 توسعه: تیم Music Player H.
+
+## آزمون پخش محلی
+
+ابتدا بدون اجرای TrafficWatch یک فایل صوتی و یک ویدیوی محلی به فهرست بیفزایید. مکث و ادامه، جابه‌جایی روی نوار زمان و رفتن به فایل بعدی را امتحان کنید. اگر ویدیو صدا دارد ولی تصویر ندارد، اتصال `VideoView` را در [پنجرهٔ اصلی](MusicPlayerH/MainWindow.xaml.cs) بررسی کنید. برای مشکل ارسال وضعیت پخش، از [کلاینت TrafficWatch](MusicPlayerH/src/TrafficWatchPluginClient.cs) شروع کنید.
