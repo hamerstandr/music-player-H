@@ -18,6 +18,7 @@ namespace MusicPlayerH
             H.UI.Glass.Attach(this,true);
             var life=new System.Threading.CancellationTokenSource();
             Closed+=(_,_)=>life.Cancel();
+            _ = Meter(life.Token);
             _=H.Core.Bus.Listen(true,code=>{
                 if(_viewModel.Playlist.Count==0) return false;
                 switch(code){
@@ -34,6 +35,42 @@ namespace MusicPlayerH
             InitializeVideoView();
 
             Closed += (_, _) => { if (_videoView != null) _videoView.MediaPlayer = null; _viewModel.Dispose(); };
+        }
+
+        private async System.Threading.Tasks.Task Meter(System.Threading.CancellationToken token)
+        {
+            NAudio.Wave.AudioFileReader? reader=null;
+            string? last=null;
+            var samples=new float[4096];
+            try {
+                while(!token.IsCancellationRequested)
+                {
+                    await System.Threading.Tasks.Task.Delay(110,token);
+                    var path=_viewModel.CurrentTrack?.FilePath;
+                    var time=_viewModel.MediaPlayer.Time;
+                    if(!_viewModel.IsPlaying || path==null || time<0){
+                        Signal.Value=0;
+                        if(reader!=null){reader.Dispose();reader=null;last=null;}
+                        continue;
+                    }
+                    var peak=await System.Threading.Tasks.Task.Run(()=>{
+                        try{
+                            if(last!=path){
+                                last=path;reader?.Dispose();reader=null;
+                                reader=new NAudio.Wave.AudioFileReader(path);
+                            }
+                            if(reader==null)return 0f;
+                            reader.CurrentTime=System.TimeSpan.FromMilliseconds(time);
+                            int count=reader.Read(samples,0,samples.Length);
+                            float max=0;
+                            for(int i=0;i<count;i++)max=System.Math.Max(max,System.Math.Abs(samples[i]));
+                            return max;
+                        }catch{reader?.Dispose();reader=null;return 0f;}
+                    },token);
+                    Signal.Value=System.Math.Max(peak,Signal.Value*.67);
+                }
+            }catch(System.OperationCanceledException){}
+            finally{reader?.Dispose();}
         }
 
         private Studio? studio;

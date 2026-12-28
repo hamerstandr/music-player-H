@@ -64,34 +64,29 @@ public sealed class Studio : Window
         string code=Convert.ToHexString(RandomNumberGenerator.GetBytes(12));
         string session=Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         string page=await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory,"mobile.html"),life.Token);
-        var builder=WebApplication.CreateSlimBuilder(Array.Empty<string>());
-        builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(o=>{
-            o.Limits.MaxConcurrentConnections=12;
-            o.Limits.MaxRequestBodySize=512;
-            o.Listen(IPAddress.Loopback,17483);
-        });
-        var app=builder.Build();
+        var address=Environment.GetEnvironmentVariable("HSUITE_LAN_IP");
+        var fingerprint=Environment.GetEnvironmentVariable("HSUITE_TLS_CERT");
+        IPAddress? lan=null;
+        System.Security.Cryptography.X509Certificates.X509Certificate2? cert=null;
+        if(!string.IsNullOrEmpty(address))
+        {
+            lan=IPAddress.Parse(address);
+            var b=lan.GetAddressBytes();
+            if(b.Length!=4 || !(b[0]==10 || b[0]==192 && b[1]==168 || b[0]==172 && b[1]>=16 && b[1]<=31))
+                throw new InvalidOperationException("Use a private local IPv4 address.");
+            using var store=new System.Security.Cryptography.X509Certificates.X509Store(System.Security.Cryptography.X509Certificates.StoreName.My,
+                System.Security.Cryptography.X509Certificates.StoreLocation.CurrentUser);
+            store.Open(System.Security.Cryptography.X509Certificates.OpenFlags.ReadOnly);
+            cert=store.Certificates.Cast<System.Security.Cryptography.X509Certificates.X509Certificate2>().FirstOrDefault(c=>
+                c.HasPrivateKey && c.NotAfter>DateTime.Now && c.NotBefore<DateTime.Now &&
+                string.Equals(c.Thumbprint,fingerprint,StringComparison.OrdinalIgnoreCase));
+            if(cert==null)throw new InvalidOperationException("Set HSUITE_TLS_CERT to the thumbprint of your HTTPS server certificate.");
+        }
+        var app=AudioEndpoint.Create(path,type,page,code,session,lan,cert);
         host=app;
-        int paired=0;
-        app.Use(async (ctx,next)=>{
-            ctx.Response.Headers["Cache-Control"]="no-store";
-            ctx.Response.Headers["Referrer-Policy"]="no-referrer";
-            ctx.Response.Headers["X-Frame-Options"]="DENY";
-            if(ctx.Request.Headers["Sec-Fetch-Site"]=="cross-site" && ctx.Request.Path.Value!="/"){ctx.Response.StatusCode=403;return;}
-            await next();
-        });
-        app.MapGet("/",()=>Results.Content(page,"text/html; charset=utf-8"));
-        app.MapPost("/pair",(HttpContext c)=>{
-            if(c.Request.Headers["X-Pair"].ToString()!=code || Interlocked.Exchange(ref paired,1)!=0) return Results.Unauthorized();
-            c.Response.Cookies.Append("hs",session,new CookieOptions{HttpOnly=true,SameSite=SameSiteMode.Strict,Secure=true,MaxAge=TimeSpan.FromMinutes(30)});
-            return Results.Ok();
-        });
-        app.MapGet("/audio",IResult (HttpContext c)=> c.Request.Cookies["hs"]==session && paired==1 ?
-            Results.File(path,type,enableRangeProcessing:true) : Results.Unauthorized());
         await app.StartAsync(life.Token);
         share.Content="Stop sharing";
-        info.Text="https://YOUR-PRIVATE-HOST/  •  Pair code: "+code+"\nUse a private HTTPS proxy to http://127.0.0.1:17483";
+        info.Text=(lan==null?"Private HTTPS proxy → http://127.0.0.1:17483":"https://"+lan+":17483/")+"\nPair code: "+code;
         _=Expire(app);
     }
     async Task Expire(WebApplication app)

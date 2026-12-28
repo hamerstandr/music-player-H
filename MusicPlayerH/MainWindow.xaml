@@ -148,6 +148,7 @@
 
                     <!-- Track Info -->
                     <StackPanel Grid.Row="2">
+                        <ProgressBar Height="6" Minimum="0" Maximum="1" x:Name="Signal" Foreground="#60EADA" Background="#263655" BorderThickness="0" Margin="0,6" ToolTip="Source peak"/>
                         <TextBlock Text="{Binding NowPlayingText}" 
                                    FontSize="24" 
                                    FontWeight="Bold" 
