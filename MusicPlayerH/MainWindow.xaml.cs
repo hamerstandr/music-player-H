@@ -19,7 +19,13 @@ namespace MusicPlayerH
             // Initialize VideoView for video playback
             InitializeVideoView();
 
-            Closed += (s, e) => _viewModel.Dispose();
+            Closed += (_, _) => { if (_videoView != null) _videoView.MediaPlayer = null; _viewModel.Dispose(); };
+        }
+
+        private void PlaySelected(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (sender is System.Windows.Controls.ListBox { SelectedItem: MusicPlayerH.Models.MediaTrack track })
+                _viewModel.PlayTrackCommand.Execute(track);
         }
 
         private void InitializeVideoView()

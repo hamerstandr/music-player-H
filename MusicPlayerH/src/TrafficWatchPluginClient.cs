@@ -1,137 +1,91 @@
 using System;
 using System.IO.Pipes;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 
-namespace MusicPlayerH.Services
+namespace CompanionStatus
 {
-    public class TrafficWatchPluginClient : IDisposable
+    // One bounded, acknowledged exchange per sample. Never queue stale work.
+    internal sealed class Publisher : IDisposable
     {
-        private static TrafficWatchPluginClient? _instance;
-        private NamedPipeClientStream? _pipeClient;
-        private bool _isConnected;
-        private readonly string _pipeName = "TrafficWatchPluginPipe";
-        private readonly string _pluginId = Guid.NewGuid().ToString("N")[..8];
-
-        public static TrafficWatchPluginClient Instance => _instance ??= new TrafficWatchPluginClient();
-
-        public event Action<bool>? ConnectionStateChanged;
-
-        public bool IsConnected => _isConnected;
-
-        private TrafficWatchPluginClient() { }
-
-        public async Task InitializeAsync()
+        private readonly DispatcherTimer timer = new DispatcherTimer(DispatcherPriority.Background);
+        private readonly CancellationTokenSource stop = new CancellationTokenSource();
+        private readonly Func<int> sample;
+        private readonly Action<bool>? changed;
+        private readonly string id;
+        private bool disposed;
+        internal static bool Enabled
         {
+            get
+            {
+                try { return Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\TrafficWatch", "CompanionStatus", 0) is int v && v == 1; }
+                catch { return false; }
+            }
+        }
+
+        internal Publisher(string id, Func<int> sample, Action<bool>? changed = null)
+        {
+            this.id = id;
+            this.sample = sample;
+            this.changed = changed;
+
+            timer.Tick += Tick;
+            timer.Interval = TimeSpan.FromMilliseconds(800);
+            timer.Start();
+        }
+
+        private async void Tick(object? sender, EventArgs args)
+        {
+            if (!Enabled)
+            {
+                timer.Interval = TimeSpan.FromSeconds(5);
+                changed?.Invoke(false);
+                return;
+            }
+            timer.Stop();
+            bool accepted = false;
             try
             {
-                await ConnectAsync();
-                if (_isConnected)
+                int value = sample();
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+                deadline.CancelAfter(1500);
+                var token = deadline.Token;
+                using var pipe = new NamedPipeClientStream(".", "TrafficWatchPluginPipe",
+                    PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly,
+                    System.Security.Principal.TokenImpersonationLevel.Identification);
+                await pipe.ConnectAsync(900, token);
+                var line = System.Text.Json.JsonSerializer.Serialize(new { method = "status", parameters = new { id, value } });
+                await pipe.WriteAsync(Encoding.UTF8.GetBytes(line + "\n").AsMemory(), token);
+                var reply = new byte[512];
+                int used = 0;
+                while (used < reply.Length)
                 {
-                    await RegisterAsync();
+                    int n = await pipe.ReadAsync(reply.AsMemory(used), token);
+                    if (n == 0) break;
+                    used += n;
+                    if (reply[used - 1] != 10) continue;
+                    using var json = System.Text.Json.JsonDocument.Parse(reply.AsMemory(0, used));
+                    accepted = json.RootElement.GetProperty("success").GetBoolean();
+                    break;
                 }
             }
-            catch
-            {
-                // TrafficWatch is not running, continue normally
-                _isConnected = false;
-                ConnectionStateChanged?.Invoke(false);
-            }
-        }
-
-        private async Task ConnectAsync()
-        {
-            try
-            {
-                _pipeClient = new NamedPipeClientStream(
-                    ".", 
-                    _pipeName, 
-                    PipeDirection.Out, 
-                    PipeOptions.Asynchronous);
-
-                await _pipeClient.ConnectAsync(2000); // 2 second timeout
-
-                if (_pipeClient.IsConnected)
-                {
-                    _isConnected = true;
-                    ConnectionStateChanged?.Invoke(true);
-                }
-            }
-            catch
-            {
-                _isConnected = false;
-                _pipeClient?.Dispose();
-                _pipeClient = null;
-                throw;
-            }
-        }
-
-        private async Task RegisterAsync()
-        {
-            if (!_isConnected || _pipeClient == null) return;
-
-            var registerMessage = new
-            {
-                action = "register",
-                name = "Music Player H",
-                version = "2.0.0",
-                icon = "🎵"
-            };
-
-            await SendMessageAsync(registerMessage);
-        }
-
-        public async Task SendDataAsync(string jsonData)
-        {
-            if (!_isConnected || _pipeClient == null) return;
-
-            try
-            {
-                var bytes = Encoding.UTF8.GetBytes(jsonData + "\n");
-                await _pipeClient.WriteAsync(bytes, 0, bytes.Length);
-                await _pipeClient.FlushAsync();
-            }
-            catch
-            {
-                // Connection lost, try to reconnect
-                _isConnected = false;
-                ConnectionStateChanged?.Invoke(false);
-                _ = ReconnectAsync();
-            }
-        }
-
-        private async Task SendMessageAsync(object message)
-        {
-            var json = System.Text.Json.JsonSerializer.Serialize(message);
-            await SendDataAsync(json);
-        }
-
-        private async Task ReconnectAsync()
-        {
-            try
-            {
-                _pipeClient?.Dispose();
-                _pipeClient = null;
-                
-                await Task.Delay(5000); // Wait 5 seconds before retry
-                await ConnectAsync();
-                
-                if (_isConnected)
-                {
-                    await RegisterAsync();
-                }
-            }
-            catch
-            {
-                // Still can't connect, will retry later
-            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.GetType().Name); }
+            if (disposed) return;
+            changed?.Invoke(accepted);
+            timer.Interval = TimeSpan.FromSeconds(accepted ? 5 : 10);
+            timer.Start();
         }
 
         public void Dispose()
         {
-            _isConnected = false;
-            _pipeClient?.Dispose();
-            _pipeClient = null;
+            if (disposed) return;
+            disposed = true;
+            timer.Stop();
+            timer.Tick -= Tick;
+            stop.Cancel();
+            stop.Dispose();
         }
     }
 }

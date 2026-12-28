@@ -2,7 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Tasks;
-using Timers = System.Timers;
+using System.Windows.Threading;
 using System.Windows;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -10,8 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 using LibVLCSharp.Shared;
 using Newtonsoft.Json;
 using MediaTrack = MusicPlayerH.Models.MediaTrack;
-using System.Timers;
-using Timer = System.Timers.Timer;
+
 
 namespace MusicPlayerH.Services
 {
@@ -19,8 +18,10 @@ namespace MusicPlayerH.Services
     {
         private readonly LibVLC _libVLC;
         private readonly MediaPlayer _mediaPlayer;
-        private Timers.Timer? _positionTimer;
-        private Timers.Timer? _heartbeatTimer;
+        private readonly DispatcherTimer _positionTimer = new(DispatcherPriority.Background);
+        private readonly CompanionStatus.Publisher _publisher;
+        private bool _syncing, _disposed;
+        [ObservableProperty]
         private bool _isTrafficWatchConnected;
         private readonly LanguageService _languageService;
 
@@ -78,65 +79,41 @@ namespace MusicPlayerH.Services
             _libVLC = new LibVLC(enableDebugLogs: false);
             _mediaPlayer = new MediaPlayer(_libVLC);
 
-            // Setup media player events
-            _mediaPlayer.Playing += (s, e) => IsPlaying = true;
-            _mediaPlayer.Paused += (s, e) => IsPlaying = false;
-            _mediaPlayer.Stopped += (s, e) => IsPlaying = false;
-            _mediaPlayer.EndReached += (s, e) => PlayNext();
-            _mediaPlayer.LengthChanged += (s, e) =>
+            var ui = Dispatcher.CurrentDispatcher;
+            void Post(Action action) => ui.InvokeAsync(() => { if (!_disposed) action(); });
+            _mediaPlayer.Playing += (_, _) => Post(() => IsPlaying = true);
+            _mediaPlayer.Paused += (_, _) => Post(() => IsPlaying = false);
+            _mediaPlayer.Stopped += (_, _) => Post(() => IsPlaying = false);
+            _mediaPlayer.EndReached += (_, _) => Post(PlayNext);
+            _mediaPlayer.LengthChanged += (_, e) =>
             {
-                Duration = e.Length / 1000.0;
-                TotalTime = FormatTime(Duration);
+                double seconds = e.Length / 1000.0;
+                Post(() => { Duration = seconds; TotalTime = FormatTime(seconds); });
             };
-
-            // Setup position timer
-            _positionTimer = new Timer(500); // Update every 500ms
-            _positionTimer.Elapsed += OnPositionTimerElapsed;
-            _positionTimer.Start();
-
-            // Setup heartbeat timer for TrafficWatch
-            _heartbeatTimer = new Timer(30000); // 30 seconds
-            _heartbeatTimer.Elapsed += async (s, e) => await SendHeartbeatAsync();
-            _heartbeatTimer.Start();
-
-            // Initialize TrafficWatch connection
-            InitializeTrafficWatchAsync();
-        }
-
-        private async void InitializeTrafficWatchAsync()
-        {
-            var client = TrafficWatchPluginClient.Instance;
-            client.ConnectionStateChanged += (connected) =>
+            _mediaPlayer.Volume = (int)Volume;
+            _positionTimer.Interval = TimeSpan.FromMilliseconds(400);
+            _positionTimer.Tick += (_, _) =>
             {
-                IsTrafficWatchConnected = connected;
-                ConnectionStatus = connected ? "Connected to TrafficWatch" : "TrafficWatch not running";
-            };
-
-            await client.InitializeAsync();
-
-            if (IsTrafficWatchConnected && CurrentTrack != null)
-            {
-                await SendNowPlayingAsync();
-            }
-        }
-
-        private void OnPositionTimerElapsed(object? sender, ElapsedEventArgs e)
-        {
-            Application.Current.Dispatcher.Invoke(() =>
-            {
-                if (_mediaPlayer.IsPlaying)
+                if (!IsPlaying || _disposed) return;
+                _syncing = true;
+                try
                 {
-                    Position = _mediaPlayer.Position * 100;
-                    var currentTime = _mediaPlayer.Time / 1000.0;
-                    CurrentTime = FormatTime(currentTime);
-
-                    // Send stream data to TrafficWatch periodically
-                    if (IsTrafficWatchConnected && IsPlaying)
-                    {
-                        SendNowPlayingAsync();
-                    }
+                    Position = Math.Clamp(_mediaPlayer.Position * 100, 0, 100);
+                    CurrentTime = FormatTime(_mediaPlayer.Time / 1000.0);
                 }
-            });
+                finally { _syncing = false; }
+            };
+            _positionTimer.Start();
+            UpdateUiTexts();
+            _publisher = new CompanionStatus.Publisher("music-player", () => (int)Position,
+                connected => { IsTrafficWatchConnected = connected; UpdateUiTexts(); });
+        }
+
+        [RelayCommand]
+        private void ToggleMute()
+        {
+            IsMuted = !IsMuted;
+            _mediaPlayer.Mute = IsMuted;
         }
 
         private string FormatTime(double seconds)
@@ -149,73 +126,53 @@ namespace MusicPlayerH.Services
         }
 
         [RelayCommand]
-        private void AddFiles()
+        private async Task AddFiles()
         {
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
-                Filter = "Media Files|*.mp3;*.wav;*.flac;*.aac;*.ogg;*.wma;*.mp4;*.avi;*.mkv;*.mov;*.wmv;*.flv;*.webm|All Files|*.*",
-                Multiselect = true,
-                Title = "Select Music or Video Files"
+                Filter = "Media|*.mp3;*.wav;*.flac;*.aac;*.ogg;*.wma;*.mp4;*.avi;*.mkv;*.mov;*.wmv;*.flv;*.webm|All|*.*",
+                Multiselect = true
             };
-
-            if (dialog.ShowDialog() == true)
-            {
-                foreach (var file in dialog.FileNames)
-                {
-                    var track = new MediaTrack
-                    {
-                        FilePath = file,
-                        FileName = Path.GetFileName(file),
-                        Title = Path.GetFileNameWithoutExtension(file),
-                        Artist = "Unknown Artist",
-                        Album = "Unknown Album",
-                        Duration = GetMediaDuration(file)
-                    };
-                    Playlist.Add(track);
-                }
-
-                // Auto-play first track if nothing is playing
-                if (CurrentTrack == null && Playlist.Count > 0)
-                {
-                    PlayTrack(Playlist[0]);
-                }
-            }
+            if (dialog.ShowDialog() == true) await Import(dialog.FileNames);
         }
 
         [RelayCommand]
-        private void AddFolder()
+        private async Task AddFolder()
         {
-            var dialog = new System.Windows.Forms.FolderBrowserDialog
+            var dialog = new Microsoft.Win32.OpenFolderDialog();
+            if (dialog.ShowDialog() != true) return;
+            var folder = dialog.FolderName;
+            try
             {
-                Description = "Select a folder containing media files",
-                UseDescriptionForTitle = true
-            };
-
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-            {
-                var files = Directory.GetFiles(dialog.SelectedPath, "*.*")
-                    .Where(f => IsMediaFile(f))
-                    .OrderBy(f => f);
-
-                foreach (var file in files)
-                {
-                    var track = new MediaTrack
-                    {
-                        FilePath = file,
-                        FileName = Path.GetFileName(file),
-                        Title = Path.GetFileNameWithoutExtension(file),
-                        Artist = "Unknown Artist",
-                        Album = "Unknown Album",
-                        Duration = GetMediaDuration(file)
-                    };
-                    Playlist.Add(track);
-                }
-
-                if (CurrentTrack == null && Playlist.Count > 0)
-                {
-                    PlayTrack(Playlist[0]);
-                }
+                var files = await Task.Run(() => Directory.EnumerateFiles(folder)
+                    .Where(IsMediaFile).OrderBy(f => f).ToArray());
+                await Import(files);
             }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (!_disposed) MessageBox.Show(ex.Message);
+            }
+        }
+
+        private async Task Import(string[] files)
+        {
+            if (_disposed) return;
+            var known = new System.Collections.Generic.HashSet<string>(
+                Playlist.Select(t => t.FilePath), StringComparer.OrdinalIgnoreCase);
+            int added = 0;
+            foreach (var file in files)
+            {
+                if (_disposed) return;
+                if (!known.Add(file)) continue;
+                Playlist.Add(new MediaTrack
+                {
+                    FilePath = file, FileName = Path.GetFileName(file),
+                    Title = Path.GetFileNameWithoutExtension(file),
+                    Artist = "—", Album = GetLocalizedString("UnknownAlbum"), Duration = "—"
+                });
+                if (++added % 64 == 0) await Dispatcher.Yield(DispatcherPriority.Background);
+            }
+            if (!_disposed && CurrentTrack == null && Playlist.Count > 0) PlayTrack(Playlist[0]);
         }
 
         private bool IsMediaFile(string path)
@@ -226,20 +183,6 @@ namespace MusicPlayerH.Services
             return extensions.Contains(ext);
         }
 
-        private string GetMediaDuration(string filePath)
-        {
-            try
-            {
-                using var media = new Media(_libVLC, filePath);
-                // This is a simplified version - in production you'd parse metadata properly
-                return "Unknown";
-            }
-            catch
-            {
-                return "Unknown";
-            }
-        }
-
         [RelayCommand]
         private void PlayTrack(MediaTrack? track)
         {
@@ -248,15 +191,8 @@ namespace MusicPlayerH.Services
             CurrentTrack = track;
             NowPlayingText = $"{track.Title} - {track.Artist}";
 
-            var media = new Media(_libVLC, track.FilePath);
-            _mediaPlayer.Media = media;
-            _mediaPlayer.Play();
-
-            // Send to TrafficWatch
-            if (IsTrafficWatchConnected)
-            {
-                SendNowPlayingAsync();
-            }
+            using var media = new Media(_libVLC, track.FilePath, FromType.FromPath);
+            _mediaPlayer.Play(media);
         }
 
         [RelayCommand]
@@ -311,7 +247,7 @@ namespace MusicPlayerH.Services
             {
                 Stop();
                 CurrentTrack = null;
-                NowPlayingText = "No track selected";
+                NowPlayingText = GetLocalizedString("NoTrackSelected");
             }
         }
 
@@ -321,7 +257,7 @@ namespace MusicPlayerH.Services
             Stop();
             Playlist.Clear();
             CurrentTrack = null;
-            NowPlayingText = "No track selected";
+            NowPlayingText = GetLocalizedString("NoTrackSelected");
         }
 
         partial void OnVolumeChanged(double value)
@@ -331,7 +267,7 @@ namespace MusicPlayerH.Services
 
         partial void OnPositionChanged(double value)
         {
-            if (!_mediaPlayer.IsPlaying) return;
+            if (_syncing || _disposed || !_mediaPlayer.IsPlaying) return;
             _mediaPlayer.Position = (float)(value / 100.0);
         }
 
@@ -344,7 +280,7 @@ namespace MusicPlayerH.Services
         private void UpdateUiTexts()
         {
             // Update connection status based on current language
-            ConnectionStatus = IsTrafficWatchConnected 
+            ConnectionStatus = !CompanionStatus.Publisher.Enabled ? "TrafficWatch · Off" : IsTrafficWatchConnected 
                 ? GetLocalizedString("ConnectedStatus") 
                 : GetLocalizedString("DisconnectedStatus");
             
@@ -396,45 +332,12 @@ namespace MusicPlayerH.Services
             IsLanguageMenuOpen = !IsLanguageMenuOpen;
         }
 
-        private async Task SendNowPlayingAsync()
-        {
-            if (CurrentTrack == null || !IsTrafficWatchConnected) return;
-
-            var payload = new
-            {
-                type = "now_playing",
-                title = CurrentTrack.Title,
-                artist = CurrentTrack.Artist,
-                album = CurrentTrack.Album,
-                duration = CurrentTrack.Duration,
-                progress = (int)Position,
-                isPlaying = IsPlaying
-            };
-
-            var message = new
-            {
-                action = "stream_data",
-                timestamp = DateTime.UtcNow.ToString("o"),
-                payload
-            };
-
-            await TrafficWatchPluginClient.Instance.SendDataAsync(JsonConvert.SerializeObject(message));
-        }
-
-        private async Task SendHeartbeatAsync()
-        {
-            if (!IsTrafficWatchConnected) return;
-
-            var message = new { action = "heartbeat" };
-            await TrafficWatchPluginClient.Instance.SendDataAsync(JsonConvert.SerializeObject(message));
-        }
-
         public void Dispose()
         {
-            _positionTimer?.Stop();
-            _positionTimer?.Dispose();
-            _heartbeatTimer?.Stop();
-            _heartbeatTimer?.Dispose();
+            if (_disposed) return;
+            _disposed = true;
+            _publisher.Dispose();
+            _positionTimer.Stop();
             _mediaPlayer.Dispose();
             _libVLC.Dispose();
         }

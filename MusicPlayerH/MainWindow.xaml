@@ -7,7 +7,14 @@
         Title="{DynamicResource WindowTitle}" 
         Height="750" Width="1200"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BackgroundBrush}">
+        MinHeight="600" MinWidth="940">
+    <Window.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#114858" Offset="0"/>
+            <GradientStop Color="#0B172C" Offset="0.48"/>
+            <GradientStop Color="#343566" Offset="1"/>
+        </LinearGradientBrush>
+    </Window.Background>
 
     <Grid>
         <Grid.RowDefinitions>
@@ -17,7 +24,7 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" Padding="20,15">
+        <Border Grid.Row="0" Margin="12,6" CornerRadius="18" BorderThickness="1" BorderBrush="#60FFFFFF" Background="{StaticResource SurfaceBrush}" Padding="20,15">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -48,16 +55,14 @@
                     <!-- Language Selector -->
                     <Border Margin="20,0,0,0" Background="{StaticResource SurfaceHoverBrush}" CornerRadius="5" Padding="10,5">
                         <Grid>
-                            <ToggleButton Content="🌐 {Binding CurrentLanguageDisplay}" 
-                                          Style="{StaticResource ModernButton}"
+                            <ToggleButton x:Name="LanguageButton" Content="{Binding CurrentLanguageDisplay}"
                                           IsChecked="{Binding IsLanguageMenuOpen, Mode=TwoWay}"
-                                          Command="{Binding ToggleLanguageMenuCommand}"
                                           FontSize="12"
                                           Padding="15,8"/>
                             
                             <Popup IsOpen="{Binding IsLanguageMenuOpen}" 
                                    Placement="Bottom" 
-                                   PlacementTarget="{Binding RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                                   PlacementTarget="{Binding ElementName=LanguageButton}"
                                    StaysOpen="False"
                                    AllowsTransparency="True">
                                 <Border Background="{StaticResource SurfaceBrush}" 
@@ -99,7 +104,7 @@
             <!-- Now Playing Section -->
             <Border Grid.Column="0" 
                     Background="{StaticResource SurfaceBrush}" 
-                    CornerRadius="10" 
+                    CornerRadius="16" BorderBrush="#45FFFFFF" BorderThickness="1" 
                     Padding="30"
                     VerticalAlignment="Stretch">
                 <Grid>
@@ -118,7 +123,7 @@
                     <!-- Media Display Area -->
                     <Border Grid.Row="1" 
                             Background="#282828" 
-                            CornerRadius="10"
+                            CornerRadius="16" BorderBrush="#45FFFFFF" BorderThickness="1"
                             Margin="0,0,0,20"
                             VerticalAlignment="Stretch">
                         <Grid>
@@ -149,7 +154,7 @@
                                    Foreground="{StaticResource TextBrush}"
                                    TextWrapping="Wrap"
                                    TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding CurrentTrack.Album, FallbackValue={DynamicResource UnknownAlbum}}" 
+                        <TextBlock Text="{Binding CurrentTrack.Album, FallbackValue='—'}" 
                                    FontSize="16" 
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    Margin="0,5,0,0"/>
@@ -160,7 +165,7 @@
             <!-- Playlist Section -->
             <Border Grid.Column="1" 
                     Background="{StaticResource SurfaceBrush}" 
-                    CornerRadius="10" 
+                    CornerRadius="16" BorderBrush="#45FFFFFF" BorderThickness="1" 
                     Padding="20"
                     Margin="20,0,0,0">
                 <Grid>
@@ -194,7 +199,7 @@
                     <!-- Playlist ListBox -->
                     <ListBox Grid.Row="2" 
                              ItemsSource="{Binding Playlist}"
-                             SelectedItem="{Binding CurrentTrack}"
+                             SelectedItem="{Binding CurrentTrack, Mode=OneWay}" MouseDoubleClick="PlaySelected" VirtualizingPanel.VirtualizationMode="Recycling"
                              ItemContainerStyle="{StaticResource PlaylistItemStyle}"
                              Background="Transparent"
                              BorderThickness="0"
@@ -247,7 +252,7 @@
         </Grid>
 
         <!-- Player Controls -->
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="30,20">
+        <Border Grid.Row="2" Margin="12,6" CornerRadius="18" BorderThickness="1" BorderBrush="#60FFFFFF" Background="{StaticResource SurfaceBrush}" Padding="30,20">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>

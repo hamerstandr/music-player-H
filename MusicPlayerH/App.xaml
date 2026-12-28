@@ -15,18 +15,18 @@
             <converters:BoolToColorConverter x:Key="BoolToColorConverter"/>
 
             <!-- Colors - Modern Dark Theme -->
-            <Color x:Key="PrimaryColor">#1DB954</Color>
-            <Color x:Key="PrimaryDarkColor">#1ed760</Color>
-            <Color x:Key="PrimaryLightColor">#27f570</Color>
+            <Color x:Key="PrimaryColor">#32CFC2</Color>
+            <Color x:Key="PrimaryDarkColor">#138279</Color>
+            <Color x:Key="PrimaryLightColor">#88FFF4</Color>
             <Color x:Key="BackgroundColor">#121212</Color>
             <Color x:Key="BackgroundGradientColor">#1a1a2e</Color>
-            <Color x:Key="SurfaceColor">#181818</Color>
-            <Color x:Key="SurfaceHoverColor">#282828</Color>
+            <Color x:Key="SurfaceColor">#BB15253E</Color>
+            <Color x:Key="SurfaceHoverColor">#CE304668</Color>
             <Color x:Key="SurfaceElevatedColor">#242424</Color>
             <Color x:Key="TextColor">#FFFFFF</Color>
             <Color x:Key="TextSecondaryColor">#B3B3B3</Color>
-            <Color x:Key="TextMutedColor">#727272</Color>
-            <Color x:Key="ConnectedColor">#1DB954</Color>
+            <Color x:Key="TextMutedColor">#ABBBD2</Color>
+            <Color x:Key="ConnectedColor">#32CFC2</Color>
             <Color x:Key="DisconnectedColor">#FF5252</Color>
             <Color x:Key="AccentColor">#BB86FC</Color>
             <Color x:Key="ErrorColor">#CF6679</Color>
@@ -49,8 +49,8 @@
 
             <!-- Gradient Brushes -->
             <LinearGradientBrush x:Key="PrimaryGradient" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#1DB954" Offset="0"/>
-                <GradientStop Color="#1ed760" Offset="1"/>
+                <GradientStop Color="#32CFC2" Offset="0"/>
+                <GradientStop Color="#138279" Offset="1"/>
             </LinearGradientBrush>
             
             <LinearGradientBrush x:Key="BackgroundGradient" StartPoint="0,0" EndPoint="1,1">
@@ -61,12 +61,12 @@
             <!-- Shadow Effect -->
             <DropShadowEffect x:Key="CardShadow" BlurRadius="10" ShadowDepth="2" Opacity="0.3" Color="#000000"/>
             <DropShadowEffect x:Key="ButtonShadow" BlurRadius="8" ShadowDepth="1" Opacity="0.4" Color="#000000"/>
-            <DropShadowEffect x:Key="GlowEffect" BlurRadius="15" ShadowDepth="0" Opacity="0.5" Color="#1DB954"/>
+            <DropShadowEffect x:Key="GlowEffect" BlurRadius="15" ShadowDepth="0" Opacity="0.5" Color="#32CFC2"/>
 
             <!-- Button Style - Modern with Glow -->
             <Style x:Key="ModernButton" TargetType="Button">
                 <Setter Property="Background" Value="{StaticResource PrimaryBrush}"/>
-                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="Foreground" Value="#071F29"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Padding" Value="20,10"/>
                 <Setter Property="FontSize" Value="14"/>
@@ -142,7 +142,7 @@
                     <Trigger Property="IsMouseOver" Value="True">
                         <Setter Property="Effect">
                             <Setter.Value>
-                                <DropShadowEffect BlurRadius="20" ShadowDepth="0" Opacity="0.7" Color="#1DB954"/>
+                                <DropShadowEffect BlurRadius="20" ShadowDepth="0" Opacity="0.7" Color="#32CFC2"/>
                             </Setter.Value>
                         </Setter>
                     </Trigger>
@@ -165,16 +165,7 @@
                                     CornerRadius="8"
                                     BorderBrush="Transparent"
                                     BorderThickness="1">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Effect" Value="{x:Null}"/>
-                                        <Style.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Effect" Value="{StaticResource CardShadow}"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
+                                
                                 <ContentPresenter/>
                             </Border>
                             <ControlTemplate.Triggers>
