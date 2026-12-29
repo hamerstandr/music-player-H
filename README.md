@@ -1,58 +1,54 @@
-# Music Player H
+# Music Player H | پخش‌کنندهٔ موسیقی و فیلم
 
-پخش‌کنندهٔ فایل‌های صوتی و ویدیویی برای ویندوز با C#، WPF و LibVLCSharp. پخش محلی مستقل از TrafficWatch است؛ اتصال به آن برای نمایش وضعیت پخش اختیاری است.
+پخش‌کنندهٔ محلی ویندوز با C#، WPF، .NET 10 و یک موتور LibVLCSharp. عضو مجموعهٔ [H Suite](https://github.com/hamerstandr/H-Suite) است و برای پخش محلی به سرویس شبکه نیاز ندارد.
 
-این برنامه عضو [H Suite](https://github.com/hamerstandr/TrafficWatch/blob/master/HSuite/README.md) است. [نصب‌کننده و نتایج آزمون ویندوز](https://github.com/hamerstandr/TrafficWatch/actions/workflows/h-suite.yml) در مخزن مرکزی قرار دارد. برای ساخت مستقل از Windows و SDK نسخهٔ ۱۰ دات‌نت استفاده کنید. کتابخانه‌های مشترک در پوشهٔ `HSuite` همراه پروژه هستند.
+## انتخاب نسخه
 
-تغییر رنگ در H.Center به پنجره‌های متصل به H.UI منتقل می‌شود. کلید **Local companion status** در تنظیمات TrafficWatch هم ارسال آمار محدود و هم پذیرش فرمان‌های محلی از پردازه‌های همین حساب ویندوز را فعال می‌کند. در حالت پیش‌فرض هر دو خاموش‌اند. این کلید به وب‌سرور عمومی نیاز ندارد.
-
-## صدا و پخش روی گوشی
-
-در پنجرهٔ اصلی روی **Equalizer · Mobile** بزنید. ده باند اکولایزر از ۶۰ هرتز تا ۱۶ کیلوهرتز تنظیم می‌شوند. نوار زیر تصویر قلهٔ صدای فایل را برای قالب‌های سازگار با NAudio نشان می‌دهد. طیف فرکانسی در مرورگر گوشی نمایش داده می‌شود.
-
-برای پخش خصوصی، ابتدا [راهنمای HTTPS](https://github.com/hamerstandr/TrafficWatch/blob/master/HSuite/README.md) را بخوانید. یک فایل صوتی محلی را انتخاب کنید و Share را بزنید. این نشست فقط همان فایل را برای یک مرورگر به مدت حداکثر ۳۰ دقیقه در دسترس می‌گذارد. برای تغییر آهنگ اشتراک را متوقف و دوباره شروع کنید. هنگام اجرای نسخهٔ مستقل، ASP.NET Core Runtime 10 نیز لازم است.
-
-## برنامه‌های مرتبط با TrafficWatch
-
-| پروژه | اطلاعات قابل نمایش در نسخهٔ سورس |
+| نسخه | منبع و وضعیت |
 | --- | --- |
-| [TrafficWatch](https://github.com/hamerstandr/TrafficWatch) | دریافت وضعیت محلی و نمایش آن در تنظیمات و راهنمای شناور پنجرهٔ اصلی |
-| [Music Player H](https://github.com/hamerstandr/music-player-H) | درصد پیشرفت پخش |
-| [DownloadManagerH](https://github.com/hamerstandr/DownloadManagerH) | تعداد کل موارد فهرست دانلود |
-| [ToDoHWork2](https://github.com/hamerstandr/ToDoHWork2) | تعداد دفترهای باز |
+| نسخهٔ مستقل ۲.۰.۰ | همین مخزن؛ سورس تاریخی مستقل با معماری TrafficWatch قدیمی و کتابخانه‌های مشترک در `HSuite/`. |
+| نسل جدید ۲.۲.۰ | [سورس یکپارچهٔ H Suite در کامیت 8ff8218](https://github.com/hamerstandr/H-Suite/tree/8ff8218/apps/music-player-H/MusicPlayerH). تغییرات جدید در آنجا منتشر و آزموده شده‌اند؛ هنوز نباید آن‌ها را قابلیت سورس مستقل حاضر دانست. |
 
-در نسخهٔ جدید TrafficWatch از تنظیمات، زبانهٔ **Dashboard Server**، گزینهٔ **Local companion status** را فعال کنید. برنامه‌های موردنظر را با همان حساب ویندوز اجرا کنید. پس از چند ثانیه، وضعیت زیر همان گزینه دیده می‌شود. آخرین نمونه پس از ۱۶ ثانیه بدون دریافت داده کنار گذاشته می‌شود. برای قطع ارتباط، تیک را بردارید.
+برای ادامهٔ توسعه و نصب نسخهٔ تازه، مسیر اصلی [H Suite](https://github.com/hamerstandr/H-Suite) است. [Releases این مخزن](https://github.com/hamerstandr/music-player-H/releases) برای نسخه‌های مشخص سورس مستقل و [Actions](https://github.com/hamerstandr/music-player-H/actions) برای نتایج ساخت و آزمون توسعه‌دهندگان است؛ خروجی CI به معنی نصب‌کنندهٔ امضاشدهٔ عمومی نیست. بستهٔ NuGet توسعه‌دهنده نیز صرفاً پروتکل قدیمی محلی را ارائه می‌کند، نه خود پخش‌کننده.
 
-اشتراک وضعیت پیش‌فرض خاموش است. این مسیر فقط شناسهٔ برنامه و یک عدد را از راه Named Pipe محلی می‌فرستد. عنوان آهنگ، مسیر فایل، لینک دانلود و متن کارها ارسال نمی‌شوند. وب‌سرور و پورت ۹۰۹۰ برای این قابلیت لازم نیستند. فرایندهای دیگر با همان حساب ویندوز می‌توانند وضعیت شبیه‌سازی‌شده ارسال کنند. این فهرست بر اساس پیاده‌سازی سورس است و آزمون یکپارچهٔ ویندوز هنوز انجام نشده است.
+## امکانات سورس مستقل ۲.۰.۰
 
-## امکانات
+- افزودن فایل و پوشه، فهرست پخش، پخش/مکث/توقف، تغییر موقعیت و صدا، بعدی/قبلی، حذف ترک.
+- نمایش فیلم در پنجره و رابط فارسی، عربی و انگلیسی.
+- انتخاب فایل‌های رایج صوتی MP3، WAV، FLAC، AAC، OGG، WMA و تصویری MP4، AVI، MKV، MOV، WMV، FLV، WebM. فهرست پسوندها تضمین پشتیبانی از همهٔ کدک‌ها یا DRM نیست.
+- استودیو با اکولایزر ۱۰ باند و اشتراک خصوصی یک فایل صوتی انتخاب‌شده برای حداکثر ۳۰ دقیقه. پخش محلی مستقل از TrafficWatch است.
 
-- افزودن فایل‌ها و پوشه به فهرست پخش و حرکت بین ترک‌ها.
-- پخش، مکث و توقف، تغییر موقعیت پخش و تنظیم صدا.
-- نمایش ویدیو در پنجرهٔ برنامه.
-- ترجمه‌های رابط برای فارسی، عربی و انگلیسی.
-- ارتباط اختیاری با TrafficWatch از طریق Named Pipe محلی؛ فقط درصد پخش ارسال می‌شود. برای پخش یک مورد روی آن دوبار کلیک کنید.
+## امکانات جدید فقط در H Suite ۲.۲.۰
 
-## ساخت و اجرا
+- طراحی شیشه‌ای، رابط واکنش‌گرا، آیکن چنداندازه‌ای و کنترل پخش/مکث، توقف، قبلی/بعدی در پیش‌نمایش تسک‌بار.
+- تکرار فهرست یا یک ترک، جست‌وجوی زمان در مکث، صف بدون تکرار، واگذاری امن فایل تکمیل‌شدهٔ دانلود با تأیید کاربر و بدون پخش خودکار.
+- انتخاب زیرنویس فارسی UTF-8 SRT و خاموش/روشن‌کردن ترک زیرنویس؛ بدون جست‌وجو یا دانلود خارجی.
+- آزمون واقعی نسل جدید روی ۱۰ فایل سکوت (MP3، WAV، FLAC، AAC، AIFF، M4A، MP2، OGG Vorbis، Opus، WMA) و ۵ فیلم مصنوعی (H.264/MP4، HEVC/MKV، VP8/WebM، VP9/WebM، AV1/MKV) و مشاهدهٔ زیرنویس فارسی در فریم VLC. این نتیجه مربوط به سورس یکپارچه است نه بیلد مستقل ۲.۰.۰. همهٔ پروفایل‌ها، DRM، کلیک فیزیکی تسک‌بار و پخش Android تأیید نشده‌اند.
 
-روی **Windows**، نسخهٔ **.NET 10 SDK** را نصب کنید. از ریشهٔ مخزن:
+## ساخت و اجرا روی Windows
+
+SDK .NET 10 و Windows را آماده کنید. برای اجرای مستقل framework-dependent، Windows Desktop Runtime و ASP.NET Core Runtime 10 نیز لازم‌اند؛ SDK آن‌ها را فراهم می‌کند.
 
 ```powershell
 dotnet restore .\MusicPlayerH\MusicPlayerH.csproj
-dotnet build .\MusicPlayerH\MusicPlayerH.csproj
+dotnet build .\MusicPlayerH\MusicPlayerH.csproj -c Release
 dotnet run --project .\MusicPlayerH\MusicPlayerH.csproj
+.\HSuite\Test.ps1
 ```
 
-در Visual Studio می‌توانید [MusicPlayerH.sln](MusicPlayerH.sln) را باز کنید و پروژهٔ WPF را اجرا کنید. وابستگی‌های پخش بومی VLC برای ویندوز در [فایل پروژه](MusicPlayerH/MusicPlayerH.csproj) به‌صورت بستهٔ NuGet تعریف شده‌اند.
+یا [MusicPlayerH.sln](MusicPlayerH.sln) را در Visual Studio باز کنید. اجرای آزمون از مسیر `HSuite/Test.ps1` منطق فرمان‌ها، ظاهر مشترک و جفت‌سازی/بازهٔ فایل/محدودیت ارتباط محلی را بررسی می‌کند؛ آزمون پخش واقعی نسخهٔ مستقل در این اقدام انجام نشده است. نتایج CI را از [Actions](https://github.com/hamerstandr/music-player-H/actions/workflows/h-suite.yml) بررسی کنید.
 
-## مستندات
+## هماهنگی و حریم خصوصی
 
-- [راهنمای فارسی و عیب‌یابی](MusicPlayerH/README.fa.md)
-- [پروتکل و اجزای پروژه](MusicPlayerH/README.md)
-- [منطق فهرست و پخش](MusicPlayerH/src/MainViewModel.cs)
+در نسخهٔ مستقل، فعال‌سازی اختیاری **Local companion status** در TrafficWatch برای اعلان وضعیت، فقط شناسهٔ برنامه و درصد پخش را از Named Pipe همان حساب ویندوز می‌فرستد؛ عنوان، مسیر و محتوای رسانه ارسال نمی‌شوند. این مسیر پیش‌فرض خاموش است و وب‌سرور عمومی لازم ندارد. برنامه‌های دیگر در همان حساب ممکن است پیام شبیه‌سازی‌شده ارسال کنند. پروتکل فرمان قدیمی `HSuite.Media.v1` تنها فرمان‌های مشخص دارد و با پروتکل H Suite جدید یکسان نیست.
+
+در استودیو، اشتراک فقط برای فایل انتخاب‌شده و یک نشست محدود است. قبل از استفادهٔ شبکه، تنظیم HTTPS و جفت‌سازی را در [راهنمای مرکزی](https://github.com/hamerstandr/H-Suite/blob/main/HSuite/README.md) بررسی کنید. برای پخش آهنگ دیگری اشتراک را متوقف و دوباره آغاز کنید.
+
+## مستندات و پروژه‌های مرتبط
+
+- [راهنمای فارسی](MusicPlayerH/README.fa.md)
+- [معماری و پروتکل قدیمی](MusicPlayerH/README.md)
+- [منطق پخش](MusicPlayerH/src/MainViewModel.cs)
+- [TrafficWatch](https://github.com/hamerstandr/TrafficWatch) · [DownloadManagerH](https://github.com/hamerstandr/DownloadManagerH) · [ToDoHWork2](https://github.com/hamerstandr/ToDoHWork2)
 
 توسعه: تیم Music Player H.
-
-## آزمون پخش محلی
-
-ابتدا بدون اجرای TrafficWatch یک فایل صوتی و یک ویدیوی محلی به فهرست بیفزایید. مکث و ادامه، جابه‌جایی روی نوار زمان و رفتن به فایل بعدی را امتحان کنید. اگر ویدیو صدا دارد ولی تصویر ندارد، اتصال `VideoView` را در [پنجرهٔ اصلی](MusicPlayerH/MainWindow.xaml.cs) بررسی کنید. برای مشکل ارسال وضعیت پخش، از [کلاینت TrafficWatch](MusicPlayerH/src/TrafficWatchPluginClient.cs) شروع کنید.
