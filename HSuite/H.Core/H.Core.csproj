@@ -1,1 +1,17 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PackageId>HSuite.MusicPlayerH.Protocol.V1</PackageId>
+    <PackageVersion>2.0.0-preview.1</PackageVersion>
+    <Authors>Music Player H Team</Authors>
+    <Description>Legacy standalone MusicPlayerH local Windows command protocol v1; not the media player or H Suite v2 protocol.</Description>
+    <RepositoryUrl>https://github.com/hamerstandr/music-player-H</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="PACKAGE.md" Pack="true" PackagePath="\"/>
+  </ItemGroup>
+</Project>
