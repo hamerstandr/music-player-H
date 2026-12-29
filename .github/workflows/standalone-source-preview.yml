@@ -1,0 +1,148 @@
+name: Standalone source preview and developer protocol package
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/standalone-source-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: music-player-standalone-preview
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Build standalone version
+        run: dotnet build MusicPlayerH/MusicPlayerH.csproj -c Release
+      - name: Existing protocol and audio endpoint regression
+        run: ./HSuite/Test.ps1
+
+  source-release:
+    runs-on: windows-latest
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify the exact commit archive inventories before creating a tag
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Checkout does not match workflow SHA' }
+          $dir = Join-Path $env:RUNNER_TEMP 'music-source-release'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          $local = Join-Path $dir 'local.zip'
+          $remoteZip = Join-Path $dir 'github.zip'
+          $remoteTar = Join-Path $dir 'github.tar.gz'
+          git archive --format=zip --prefix=source/ --output=$local $env:GITHUB_SHA
+          if ($LASTEXITCODE) { throw 'git archive failed' }
+          curl.exe -fsSL "https://api.github.com/repos/$env:GITHUB_REPOSITORY/zipball/$env:GITHUB_SHA" -o $remoteZip
+          if ($LASTEXITCODE) { throw 'GitHub archive ZIP failed' }
+          curl.exe -fsSL "https://api.github.com/repos/$env:GITHUB_REPOSITORY/tarball/$env:GITHUB_SHA" -o $remoteTar
+          if ($LASTEXITCODE) { throw 'GitHub archive TAR failed' }
+          function ZipInventory([string]$path) {
+            $zip = [IO.Compression.ZipFile]::OpenRead($path)
+            try {
+              @($zip.Entries | Where-Object { !$_.FullName.EndsWith('/') } | ForEach-Object { ($_.FullName -split '/',2)[1] } | Sort-Object)
+            } finally { $zip.Dispose() }
+          }
+          $expected = @(ZipInventory $local)
+          $actualZip = @(ZipInventory $remoteZip)
+          $rawTar = @(tar.exe -tf $remoteTar)
+          if ($LASTEXITCODE) { throw 'GitHub TAR listing failed' }
+          $actualTar = @($rawTar | Where-Object { $_ -notmatch '/$' } | ForEach-Object { ($_ -split '/',2)[1] } | Sort-Object)
+          foreach ($items in @($expected,$actualZip,$actualTar)) {
+            if ($items.Count -eq 0 -or $items -notcontains 'MusicPlayerH/MusicPlayerH.csproj' -or $items -notcontains 'README.md') { throw 'Missing source' }
+            if (@($items | Where-Object { $_ -match '(?i)(^|/)(\.vs|obj|bin)(/|$)|\.(exe|dll|msi|baml|pdb|bin|suo|cache|vsidx|pfx|p12|key|pem)$' }).Count -ne 0) { throw 'Unsafe generated or binary member' }
+          }
+          if (@(Compare-Object $expected $actualZip).Count -or @(Compare-Object $expected $actualTar).Count) { throw 'Archive inventories differ' }
+          Write-Host "Verified exact SHA $env:GITHUB_SHA GitHub ZIP, TAR and git archive; $($expected.Count) source files"
+      - name: Create non-overwriting source-only prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = 'v2.0.0-source-preview.1'
+          $old = git ls-remote --tags origin "refs/tags/$tag"
+          if ($LASTEXITCODE -or $old) { throw 'Tag lookup failed or tag already exists; no overwrite' }
+          $notes = @'
+          Standalone Music Player H 2.0.0 — source-only developer preview.
+          Build with Windows and .NET 10 SDK. Includes existing WPF player, LibVLCSharp integration, Studio and legacy same-user local command protocol.
+          Source ZIP and TAR excluded historical IDE/build caches and were verified against the exact release commit.
+          The integrated 2.2.0 player with tested codecs, Persian SRT and native taskbar integration is maintained in H Suite:
+          https://github.com/hamerstandr/H-Suite/tree/8ff8218/apps/music-player-H/MusicPlayerH
+          That newer version is not this standalone archive. No installer, native binary bundle, signing claim or public executable is attached.
+          '@
+          gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'Music Player H 2.0.0 — standalone source preview' --notes $notes
+          if ($LASTEXITCODE) { throw 'Source prerelease creation failed' }
+          gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName,isPrerelease,targetCommitish,url
+          if ($LASTEXITCODE) { throw 'Release verification failed' }
+
+  developer-package:
+    runs-on: windows-latest
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Pack and inspect the existing H.Core reusable library only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet pack HSuite/H.Core/H.Core.csproj -c Release -o package
+          if ($LASTEXITCODE) { throw 'Pack failed' }
+          $files = @(Get-ChildItem package -Filter '*.nupkg')
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'HSuite.MusicPlayerH.Protocol.V1.2.0.0-preview.1.nupkg') { throw 'Unexpected package' }
+          $zip = [IO.Compression.ZipFile]::OpenRead($files[0].FullName)
+          try {
+            $members = @($zip.Entries.FullName)
+            $dll = @($members | Where-Object { $_ -match '^lib/[^/]+/H.Core\.dll$' })
+            if ($dll.Count -ne 1 -or $members -notcontains 'PACKAGE.md' -or @($members | Where-Object { $_ -match '(?i)\.(exe|msi)$|^runtimes/|\.dll$' -and $_ -notin $dll }).Count) { throw 'Not a clean H.Core library package' }
+          } finally { $zip.Dispose() }
+          Get-FileHash $files[0].FullName -Algorithm SHA256
+      - name: Publish new immutable developer package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet nuget push package/HSuite.MusicPlayerH.Protocol.V1.2.0.0-preview.1.nupkg --source https://nuget.pkg.github.com/hamerstandr/index.json --api-key $env:GH_TOKEN
+          if ($LASTEXITCODE) { throw 'Package upload failed; no version overwrite' }
+      - name: Restore and run a smoke consumer from the actual registry
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'music-v1-consumer'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          @'
+          <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><PackageReference Include="HSuite.MusicPlayerH.Protocol.V1" Version="2.0.0-preview.1"/></ItemGroup></Project>
+          '@ | Set-Content (Join-Path $dir 'Smoke.csproj')
+          @'
+          using H.Core;
+          if (!Bus.Valid(true, (byte)ActionCode.Toggle) || Bus.Valid(true, 255)) throw new Exception("Protocol smoke failed");
+          Console.WriteLine("Registry restore and local command validation passed: HSuite.MusicPlayerH.Protocol.V1 2.0.0-preview.1");
+          '@ | Set-Content (Join-Path $dir 'Program.cs')
+          @'
+          <configuration><packageSources><clear/><add key="github" value="https://nuget.pkg.github.com/hamerstandr/index.json" /></packageSources></configuration>
+          '@ | Set-Content (Join-Path $dir 'nuget.config')
+          $env:NuGetPackageSourceCredentials_github = "Username=$env:GITHUB_ACTOR;Password=$env:GH_TOKEN;ValidAuthenticationTypes=Basic"
+          dotnet restore (Join-Path $dir 'Smoke.csproj') --configfile (Join-Path $dir 'nuget.config') --packages (Join-Path $dir 'packages')
+          if ($LASTEXITCODE) { throw 'Registry restore failed' }
+          dotnet run --project (Join-Path $dir 'Smoke.csproj') --no-restore
+          if ($LASTEXITCODE) { throw 'Registry smoke failed' }
