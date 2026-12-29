@@ -25,6 +25,12 @@
 - انتخاب زیرنویس فارسی UTF-8 SRT و خاموش/روشن‌کردن ترک زیرنویس؛ بدون جست‌وجو یا دانلود خارجی.
 - آزمون واقعی نسل جدید روی ۱۰ فایل سکوت (MP3، WAV، FLAC، AAC، AIFF، M4A، MP2، OGG Vorbis، Opus، WMA) و ۵ فیلم مصنوعی (H.264/MP4، HEVC/MKV، VP8/WebM، VP9/WebM، AV1/MKV) و مشاهدهٔ زیرنویس فارسی در فریم VLC. این نتیجه مربوط به سورس یکپارچه است نه بیلد مستقل ۲.۰.۰. همهٔ پروفایل‌ها، DRM، کلیک فیزیکی تسک‌بار و پخش Android تأیید نشده‌اند.
 
+## انتشار سورس و بستهٔ توسعه‌دهنده
+
+- [نسخهٔ مستقل سورس ۲.۰.۰ — پیش‌انتشار](https://github.com/hamerstandr/music-player-H/releases/tag/v2.0.0-source-preview.1): شامل ZIP/TAR سورسِ ۳۳ فایل تطبیق‌داده‌شده با کامیت `7befa91`، بدون خروجی اجرایی و بدون فایل‌های تولیدی قدیمی IDE و بیلد.
+- بستهٔ کتابخانهٔ توسعه‌دهنده `HSuite.MusicPlayerH.Protocol.V1` نسخهٔ `2.0.0-preview.1` در GitHub Packages منتشر شد؛ [Packages حساب](https://github.com/hamerstandr?tab=packages). این کتابخانهٔ پروتکل قدیمی است، نه پخش‌کنندهٔ قابل نصب. سطح دسترسی بسته تابع تنظیمات GitHub Packages است.
+- SHA-256 بسته: `3767FE0188CCA73A3343FB59DF4FC4693B7FDE7C23469C12AA6A200C3919BB0C`. [اجرای CI تأییدشده](https://github.com/hamerstandr/music-player-H/actions/runs/52459339180): ساخت نسخهٔ مستقل، آزمون پروتکل و AudioEndpoint، صحت آرشیو، انتشار بسته و بازیابی آن از رجیستری به همراه اجرای مصرف‌کنندهٔ آزمایشی موفق بود.
+
 ## ساخت و اجرا روی Windows
 
 SDK .NET 10 و Windows را آماده کنید. برای اجرای مستقل framework-dependent، Windows Desktop Runtime و ASP.NET Core Runtime 10 نیز لازم‌اند؛ SDK آن‌ها را فراهم می‌کند.
