@@ -1,2 +1,13 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Exclude historical IDE caches and generated build output from source releases.
+# Keep these files in repository history; official git archives omit them.
+.vs export-ignore
+.vs/** export-ignore
+**/.vs export-ignore
+**/.vs/** export-ignore
+**/obj export-ignore
+**/obj/** export-ignore
+**/bin export-ignore
+**/bin/** export-ignore
