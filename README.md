@@ -11,6 +11,14 @@
 
 برای ادامهٔ توسعه و نصب نسخهٔ تازه، مسیر اصلی [H Suite](https://github.com/hamerstandr/H-Suite) است. [Releases این مخزن](https://github.com/hamerstandr/music-player-H/releases) برای نسخه‌های مشخص سورس مستقل و [Actions](https://github.com/hamerstandr/music-player-H/actions) برای نتایج ساخت و آزمون توسعه‌دهندگان است؛ خروجی CI به معنی نصب‌کنندهٔ امضاشدهٔ عمومی نیست. بستهٔ NuGet توسعه‌دهنده نیز صرفاً پروتکل قدیمی محلی را ارائه می‌کند، نه خود پخش‌کننده.
 
+## تصاویر محیط نسخهٔ یکپارچهٔ ۲.۲.۰
+
+این تصاویر از کنترل‌های واقعی WPF در [نسخهٔ یکپارچهٔ H Suite در کامیت 4e8706fc](https://github.com/hamerstandr/H-Suite/commit/4e8706fc4a4173dac96b1ba68827c1c5a626b4d8)، با صف موسیقی مصنوعی در [آزمون تصویری ویندوز](https://github.com/hamerstandr/H-Suite/actions/runs/52500021182) گرفته شده‌اند؛ نه از سورس مستقل ۲.۰.۰ و نه از حساب کاربر یا پخش زنده. فقط وارونگی افقی خروجی RTL اصلاح شده است.
+
+![نمای بزرگ پخش‌کنندهٔ موسیقی](https://raw.githubusercontent.com/hamerstandr/H-Suite/42b7bc0ce5b3c37e6703ba1ebd8966858289d3f7/docs/screenshots/music-wide.png)
+
+![نمای فشردهٔ پخش‌کنندهٔ موسیقی](https://raw.githubusercontent.com/hamerstandr/H-Suite/42b7bc0ce5b3c37e6703ba1ebd8966858289d3f7/docs/screenshots/music-compact.png)
+
 ## امکانات سورس مستقل ۲.۰.۰
 
 - افزودن فایل و پوشه، فهرست پخش، پخش/مکث/توقف، تغییر موقعیت و صدا، بعدی/قبلی، حذف ترک.
