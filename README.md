@@ -2,6 +2,8 @@
 
 پخش‌کنندهٔ محلی ویندوز با C#، WPF، .NET 10 و یک موتور LibVLCSharp. عضو مجموعهٔ [H Suite](https://github.com/hamerstandr/H-Suite) است و برای پخش محلی به سرویس شبکه نیاز ندارد.
 
+> **نسخهٔ یکپارچه و به‌روزرسانی‌ها:** توسعهٔ جاری این برنامه در [شاخهٔ اصلی H Suite](https://github.com/hamerstandr/H-Suite/tree/main/apps/music-player-H/MusicPlayerH) ادامه دارد. برای آخرین نسخهٔ مجموعه، [انتشارهای مرکزی H Suite](https://github.com/hamerstandr/H-Suite/releases) را دنبال کنید. [انتشار مستقل v2.0.0-source-preview.1](https://github.com/hamerstandr/music-player-H/releases/tag/v2.0.0-source-preview.1) و [بستهٔ توسعه‌دهندهٔ 2.0.0-preview.1](https://github.com/hamerstandr/music-player-H/pkgs/nuget/HSuite.MusicPlayerH.Protocol.V1) با محتوای قبلی حفظ می‌شوند و جایگزین نصب‌کنندهٔ معتبر ویندوز نیستند.
+
 ## انتخاب نسخه
 
 | نسخه | منبع و وضعیت |
