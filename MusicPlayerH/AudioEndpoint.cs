@@ -32,7 +32,8 @@ internal static class AudioEndpoint
             if(ctx.Request.Headers["Sec-Fetch-Site"]=="cross-site" && ctx.Request.Path.Value!="/"){ctx.Response.StatusCode=403;return;}
             await next();
         });
-        app.MapGet("/",()=>Results.Content(page,"text/html; charset=utf-8"));
+        var styledPage=H.UI.Typography.ApplyWebFont(page);
+        app.MapGet("/",()=>Results.Content(styledPage,"text/html; charset=utf-8"));
         app.MapPost("/pair",(HttpContext c)=>{
             if(c.Request.Headers["X-Pair"].ToString()!=code || Interlocked.Exchange(ref paired,1)!=0) return Results.Unauthorized();
             c.Response.Cookies.Append("hs",session,new CookieOptions{HttpOnly=true,SameSite=SameSiteMode.Strict,Secure=true,MaxAge=TimeSpan.FromMinutes(30)});
